@@ -2,7 +2,7 @@
 
 ## Auteurs
 - Bonnuit Elise
-- *(Nom du binôme)*
+- Petit Thomas
 
 ## Prérequis
 - Cluster Kubernetes (Onyxia / service `vscode-pyspark`).
@@ -16,7 +16,7 @@
 - **Taille totale brute :** ~4,64 Mo (strictement conforme à la limite de 1 Mo à 5 Mo).
 
 ## Problématique
-Comment les facteurs environnementaux (luminosité, conditions atmosphériques, agglomération) influencent-ils la gravité et la distribution géographique des accidents de la route en France en 2018 ? Nous analysons les corrélations entre météo défavorable et taux d'accidents par région, tout en mesurant la robustesse de l'architecture Big Data (S3, Parquet, Spark vs DuckDB).
+Comment les facteurs environnementaux (luminosité, conditions atmosphériques, agglomération) influencent-ils la distribution géographique et les risques des accidents corporels en France en 2018 ? Nous analysons les corrélations entre conditions météo défavorables et taux d'accidents par région, tout en validant la robustesse du pipeline à travers une vérification indépendante.
 
 ## Chemins S3 (Bucket et Préfixes)
 - **Bucket principal :** `s3://user-e-bonnuit-ece/`
@@ -27,6 +27,6 @@ Comment les facteurs environnementaux (luminosité, conditions atmosphériques, 
 ## Procédure de reproduction
 1. Cloner le dépôt : `git clone https://github.com/eliseb10/projet-bigdata.git && cd projet-bigdata`
 2. Configurer l'environnement S3 (via les détails du profil S3 d'Onyxia).
-3. Lancer l'ingestion brute : `aws s3 cp ...` ou via le job K8s `kubectl apply -f k8s/job-ingest.yaml`.
+3. Lancer l'ingestion brute via le job K8s : `kubectl apply -f k8s/job-ingest.yaml`.
 4. Lancer le pipeline Spark (Bronze → Silver → Gold) : `uv run python src/spark_pipeline.py`.
 5. Lancer la vérification indépendante DuckDB : `uv run python src/verify_duckdb.py`.
