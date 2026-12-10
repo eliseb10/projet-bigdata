@@ -1,0 +1,54 @@
+# Ingestion bronze en Job Kubernetes (module 02, lab-3 : Jobs & CronJobs).
+# Prérequis : le Secret s3-credentials (bash k8s/create-s3-secret.sh), comme au lab-2 (Secrets).
+# Lancement : kubectl apply -f k8s/job-ingest.yaml && kubectl logs -f job/ingest-accidents-raw
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ingest-accidents-raw
+  labels:
+    app: bigdata-project
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: bigdata-project
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: downloader
+          image: amazon/aws-cli:latest
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              echo "$(date '+%F %T %Z') - namespace ${LAB_BUCKET_NAME}"
+              echo "Téléchargement des données ouvertes data.gouv.fr..."
+              curl -sSfL -o /tmp/caract.csv "https://static.data.gouv.fr/resources/base-de-donnees-accidents-corporels-de-la-circulation/20191014-111741/caracteristiques-2018.csv"
+              curl -sSfL -o /tmp/dep.csv "https://static.data.gouv.fr/resources/departements-et-leurs-regions/20190815-175403/departements-region.csv"
+              ls -l /tmp/caract.csv /tmp/dep.csv
+
+              echo "Envoi vers le stockage objet S3 Bronze..."
+              # SeaweedFS d'Onyxia : endpoint dédié et adressage path-style (pas de sous-domaine par bucket).
+              aws configure set default.s3.addressing_style path
+              S3="aws s3 --endpoint-url https://${AWS_S3_ENDPOINT}"
+              $S3 cp /tmp/caract.csv "s3://${LAB_BUCKET_NAME}/project/bronze/caracteristiques-2018.csv"
+              $S3 cp /tmp/dep.csv "s3://${LAB_BUCKET_NAME}/project/bronze/departements-region.csv"
+              $S3 ls "s3://${LAB_BUCKET_NAME}/project/bronze/"
+              echo "Ingestion terminée avec succès."
+          env:
+            - name: LAB_BUCKET_NAME # bucket Onyxia = nom du namespace
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          envFrom:
+            - secretRef:
+                name: s3-credentials # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN...
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
